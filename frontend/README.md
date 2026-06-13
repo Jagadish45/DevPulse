@@ -1,16 +1,82 @@
-# React + Vite
+# DevPulse - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React single-page application built with Vite, styled with Tailwind CSS v3 and shadcn/ui.
 
-Currently, two official plugins are available:
+## Structure
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```
+frontend/
+├── src/
+│   ├── api/
+│   │   └── client.js        # Axios instance with JWT interceptor
+│   ├── pages/
+│   │   ├── Login.jsx         # GitHub OAuth entry point
+│   │   ├── Dashboard.jsx     # Three-column triage view
+│   │   └── FocusView.jsx     # PR detail + agent panel
+│   ├── components/
+│   │   ├── PRCard.jsx        # PR tile with label + CI badges
+│   │   ├── LabelBadge.jsx    # bug/feature/chore/blocked pill
+│   │   ├── CIBadge.jsx       # CI pass/fail/pending indicator
+│   │   ├── AgentTag.jsx      # Agent state indicator
+│   │   └── Sidebar.jsx       # Nav + user avatar
+│   ├── App.jsx               # Routing + JWT capture from URL
+│   └── main.jsx
+├── .env.local                # Local API URL (not committed)
+├── .env.production           # Production API URL (not committed)
+└── Dockerfile                # For Railway deployment
+```
 
-## React Compiler
+## Design System
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+GitHub dark theme throughout:
 
-## Expanding the ESLint configuration
+| Token | Value |
+|-------|-------|
+| Background | `#0D1117` |
+| Card | `#161B22` |
+| Border | `#30363D` |
+| Text primary | `#E6EDF3` |
+| Text secondary | `#8B949E` |
+| Accent blue | `#58A6FF` |
+| Success | `#3FB950` |
+| Warning | `#D29922` |
+| Error | `#F85149` |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Auth Flow
+
+The frontend delegates everything to GitHub - no password forms.
+
+1. User clicks "Sign in with GitHub"
+2. Browser hits `/auth/login` on the backend
+3. Backend redirects to GitHub OAuth
+4. GitHub redirects back to backend callback
+5. Backend issues JWT, redirects to `frontend/?token=...`
+6. `App.jsx` `useEffect` grabs the token from URL, saves to `localStorage`
+7. All subsequent API calls include `Authorization: Bearer {token}`
+
+## Pages
+
+**Dashboard** - calls `/api/dashboard`, renders three pre-sorted columns. The triage logic lives entirely in the backend; the frontend just renders what it receives.
+
+**FocusView** - URL-driven (`/pr/:owner/:repo/:number`). Shows CI failure root cause, blocking reasons, the Agent Triage Summary, and the state machine progress indicator.
+
+## Running Locally
+
+```bash
+npm install
+npm run dev     # serves on localhost:5173
+```
+
+Requires `frontend/.env.local`:
+```
+VITE_API_URL=http://localhost:8000
+```
+
+## Deploying
+
+```bash
+echo "VITE_API_URL=https://your-backend.up.railway.app" > .env.production
+railway up
+```
+
+The `Dockerfile` uses Node 20 Alpine, builds the Vite app, and serves it with `serve`.
